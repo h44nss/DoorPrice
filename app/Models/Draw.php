@@ -4,10 +4,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 
-class Draw extends Model
+class Draw extends BaseModel
 {
     use HasFactory;
 
@@ -20,20 +18,6 @@ class Draw extends Model
         'winner_count',
         'status'
     ];
-
-    protected static function boot()
-    {
-        parent::boot();
-
-        static::creating(function ($draw) {
-            $draw->slug = Str::slug($draw->name) . '-' . time();
-        });
-    }
-
-    public function getRouteKeyName()
-    {
-        return 'slug';
-    }
 
     public function event()
     {

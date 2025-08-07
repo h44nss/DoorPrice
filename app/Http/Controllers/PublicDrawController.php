@@ -13,7 +13,7 @@ class PublicDrawController extends Controller
         $event = Event::where('slug', $eventSlug)->firstOrFail();
         $draw = $event->draws()->where('slug', $drawSlug)->with(['winners.participant'])->firstOrFail();
 
-        return view('draws.public', compact('event', 'draw'));
+        return view('draws.show', compact('event', 'draw'));
     }
 
     public function event($eventSlug)
@@ -22,6 +22,6 @@ class PublicDrawController extends Controller
             ->with(['draws.winners.participant'])
             ->firstOrFail();
 
-        return view('events.public', compact('event'));
+        return view('events.show', compact('event'));
     }
 }

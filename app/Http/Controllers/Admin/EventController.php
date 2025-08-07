@@ -3,78 +3,49 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Models\Event;
 use Illuminate\Http\Request;
 
-class EventController extends Controller
+class EventController extends BaseController
 {
-    public function index()
+    protected $model = Event::class;
+    protected $resource = 'event';
+    protected $withRelations = ['draws', 'participants'];
+    
+    protected $validationRules = [
+        'name' => 'required|string|max:255',
+        'description' => 'nullable|string',
+        'event_date' => 'required|date',
+        'organizer_name' => 'required|string|max:255',
+        'organizer_email' => 'required|email',
+        'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048', // maksimal 2MB
+        'status' => 'nullable|in:active,inactive,completed'
+    ];
+
+    public function index(...$params)
     {
-        $events = Event::withCount(['draws', 'participants'])
+        $events = $this->model::withCount(['draws', 'participants'])
             ->orderBy('created_at', 'desc')
             ->paginate(10);
 
         return view('admin.events.index', compact('events'));
     }
 
-    public function create()
+    public function show($id, ...$params)
     {
-        return view('admin.events.create');
-    }
-    public function store(Request $request)
-    {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'event_date' => 'required|date',
-            'organizer_name' => 'required|string|max:255',
-            'organizer_email' => 'required|email',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048', // maksimal 2MB
-        ]);
-
-        $data = $request->only([
-            'name',
-            'description',
-            'event_date',
-            'organizer_name',
-            'organizer_email'
-        ]);
-
-        if ($request->hasFile('image')) {
-            $imagePath = $request->file('image')->store('events', 'public');
-            $data['image'] = $imagePath;
-        }
-
-        Event::create($data);
-
-        return redirect()->route('admin.events.index')->with('success', 'Event berhasil disimpan.');
-    }
-
-
-    public function show(Event $event)
-    {
-        $event->load(['draws.winners.participant', 'participants']);
+        $event = $this->model::with(['draws.winners.participant', 'participants'])->findOrFail($id);
         return view('admin.events.show', compact('event'));
     }
 
-    public function edit(Event $event)
+    public function update(Request $request, $id, ...$params)
     {
-        return view('admin.events.edit', compact('event'));
-    }
-
-    public function update(Request $request, Event $event)
-    {
+        $event = $this->model::findOrFail($id);
+        
         // Validasi data
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'description' => 'nullable|string',
+        $validated = $request->validate(array_merge($this->validationRules, [
             'status' => 'required|in:active,inactive,completed',
-            'event_date' => 'required|date',
-            'organizer_name' => 'required|string|max:255',
             'organizer_email' => 'required|email|max:255',
-            'image' => 'nullable|image|mimes:jpg,jpeg,png|max:2048', // maksimal 2MB
-        ]);
+        ]));
 
         // Update data ke database
         $event->update($validated);
@@ -82,11 +53,12 @@ class EventController extends Controller
         // Redirect ke halaman index dengan pesan sukses
         return redirect()->route('admin.events.index')->with('success', 'Event berhasil diperbarui.');
     }
-    public function destroy(Event $event)
-    {
-        $event->delete();
 
-        return redirect()->route('admin.events.index')
-            ->with('success', 'Event berhasil dihapus!');
+    protected function handleFileUploads(Request $request, array $validated)
+    {
+        if ($request->hasFile('image')) {
+            $validated['image'] = $request->file('image')->store('events', 'public');
+        }
+        return $validated;
     }
 }

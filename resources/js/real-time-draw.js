@@ -52,51 +52,51 @@ class RealTimeDraw {
             }
 
             // Auto-stop if draw is completed
-            if (data.status === "completed") {
+            if (data.status === 'completed') {
                 this.stop();
             }
         } catch (error) {
-            console.error("Error checking draw status:", error);
+            console.error('Error checking draw status:', error);
         }
     }
 
     async executeDraw() {
         try {
             const response = await fetch(`/api/draw/${this.drawId}/execute`, {
-                method: "POST",
+                method: 'POST',
                 headers: {
-                    "Content-Type": "application/json",
-                    "X-CSRF-TOKEN": document.querySelector(
-                        'meta[name="csrf-token"]'
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector(
+                        'meta[name="csrf-token"]',
                     ).content,
                 },
             });
 
             if (!response.ok) {
                 const error = await response.json();
-                throw new Error(error.error || "Failed to execute draw");
+                throw new Error(error.error || 'Failed to execute draw');
             }
 
             return await response.json();
         } catch (error) {
-            console.error("Error executing draw:", error);
+            console.error('Error executing draw:', error);
             throw error;
         }
     }
 }
 
 // Usage example
-document.addEventListener("DOMContentLoaded", function () {
-    const drawId = document.querySelector("[data-draw-id]")?.dataset.drawId;
+document.addEventListener('DOMContentLoaded', function () {
+    const drawId = document.querySelector('[data-draw-id]')?.dataset.drawId;
 
     if (drawId) {
         const realTimeDraw = new RealTimeDraw(drawId, {
             onStatusChange: function (status, data) {
-                console.log("Status changed to:", status);
+                console.log('Status changed to:', status);
                 updateDrawStatus(status, data);
             },
             onWinnersUpdate: function (winners, data) {
-                console.log("Winners updated:", winners);
+                console.log('Winners updated:', winners);
                 updateWinnersList(winners);
             },
         });
@@ -104,14 +104,14 @@ document.addEventListener("DOMContentLoaded", function () {
         realTimeDraw.start();
 
         // Execute draw button
-        const executeBtn = document.querySelector("[data-execute-draw]");
+        const executeBtn = document.querySelector('[data-execute-draw]');
         if (executeBtn) {
-            executeBtn.addEventListener("click", async function (e) {
+            executeBtn.addEventListener('click', async function (e) {
                 e.preventDefault();
 
                 if (
                     !confirm(
-                        "Yakin ingin menjalankan undian ini? Proses tidak dapat dibatalkan."
+                        'Yakin ingin menjalankan undian ini? Proses tidak dapat dibatalkan.',
                     )
                 ) {
                     return;
@@ -127,7 +127,7 @@ document.addEventListener("DOMContentLoaded", function () {
                     executeBtn.innerHTML =
                         '<i class="fas fa-check me-1"></i>Undian Selesai';
                 } catch (error) {
-                    alert("Error: " + error.message);
+                    alert('Error: ' + error.message);
                     executeBtn.disabled = false;
                     executeBtn.innerHTML =
                         '<i class="fas fa-play me-1"></i>Jalankan Undian';
@@ -138,18 +138,18 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 function updateDrawStatus(status, data) {
-    const statusBadge = document.querySelector("[data-status-badge]");
+    const statusBadge = document.querySelector('[data-status-badge]');
     if (statusBadge) {
         statusBadge.className = `badge bg-${
-            status === "completed" ? "success" : "warning"
+            status === 'completed' ? 'success' : 'warning'
         }`;
         statusBadge.textContent =
-            status === "completed" ? "Selesai" : "Belum Dijalankan";
+            status === 'completed' ? 'Selesai' : 'Belum Dijalankan';
     }
 }
 
 function updateWinnersList(winners) {
-    const winnersContainer = document.querySelector("[data-winners-container]");
+    const winnersContainer = document.querySelector('[data-winners-container]');
     if (!winnersContainer) return;
 
     if (winners.length === 0) {
@@ -182,7 +182,7 @@ function updateWinnersList(winners) {
                     ${
                         winner.participant.company
                             ? `<p class="text-muted mb-1">${winner.participant.company}</p>`
-                            : ""
+                            : ''
                     }
                     <small class="text-muted">
                         <i class="fas fa-clock me-1"></i>
@@ -191,9 +191,9 @@ function updateWinnersList(winners) {
                 </div>
             </div>
         </div>
-    `
+    `,
         )
-        .join("");
+        .join('');
 }
 
 function getWinnerIcon(position) {
@@ -212,8 +212,8 @@ function getWinnerIcon(position) {
 function formatDateTime(dateTime) {
     const date = new Date(dateTime);
     return (
-        date.toLocaleDateString("id-ID") +
-        " " +
-        date.toLocaleTimeString("id-ID")
+        date.toLocaleDateString('id-ID') +
+        ' ' +
+        date.toLocaleTimeString('id-ID')
     );
 }

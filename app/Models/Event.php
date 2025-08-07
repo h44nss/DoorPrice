@@ -4,10 +4,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Str;
 
-class Event extends Model
+class Event extends BaseModel
 {
     use HasFactory;
 
@@ -21,20 +19,6 @@ class Event extends Model
         'organizer_email',
         'image', // tambahkan field image
     ];
-
-    protected static function boot()
-    {
-        parent::boot();
-
-        static::creating(function ($event) {
-            $event->slug = Str::slug($event->name) . '-' . time();
-        });
-    }
-
-    public function getRouteKeyName()
-    {
-        return 'slug';
-    }
 
     protected $casts = [
         'event_date' => 'date'

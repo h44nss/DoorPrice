@@ -1,6 +1,6 @@
 <x-guest-layout>
     <div class="text-center mb-6">
-        <h1 class="text-2xl font-bold">Welcome To <span class="text-purple-600">DoorPrize</span></h1>
+        <h1 class="text-2xl font-bold">Welcome To <span class="text-purple-600">DoorPrize </span></h1>
         <p class="text-sm text-gray-600">Silakan login untuk melanjutkan</p>
     </div>
     @if (session('status'))

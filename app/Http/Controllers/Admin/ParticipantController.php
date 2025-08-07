@@ -3,7 +3,6 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Http\Controllers\Controller;
 use App\Models\Event;
 use App\Models\Participant;
 use Illuminate\Http\Request;
@@ -11,68 +10,124 @@ use Maatwebsite\Excel\Facades\Excel;
 use App\Imports\ParticipantsImport;
 use App\Exports\ParticipantsExport;
 
-class ParticipantController extends Controller
+class ParticipantController extends BaseController
 {
-    public function index(Event $event)
-    {
-        $participants = $event->participants()
-            ->orderBy('name')
-            ->paginate(15);
+    protected $model = Participant::class;
+    protected $resource = 'participant';
+    protected $withRelations = ['event'];
+    
+    protected $validationRules = [
+        'name' => 'required|string|max:255',
+        'email' => 'nullable|email|max:255',
+        'phone' => 'nullable|string|max:20',
+        'company' => 'nullable|string|max:255',
+        'notes' => 'nullable|string',
+        'event_id' => 'required|exists:events,id'
+    ];
 
-        return view('admin.participants.index', compact('event', 'participants'));
+    public function index(...$params)
+    {
+        // Extract the event from params
+        $event = $params[0] ?? null;
+        
+        if ($event) {
+            $participants = $event->participants()
+                ->orderBy('name')
+                ->paginate(15);
+
+            return view('admin.participants.index', compact('event', 'participants'));
+        }
+        
+        // Fallback to base implementation
+        return parent::index(...$params);
     }
 
-    public function create(Event $event)
+    public function create(...$params)
     {
-        return view('admin.participants.create', compact('event'));
+        // Extract the event from params
+        $event = $params[0] ?? null;
+        
+        if ($event) {
+            return view('admin.participants.create', compact('event'));
+        }
+        
+        // Fallback to base implementation
+        return parent::create(...$params);
     }
 
-    public function store(Request $request, Event $event)
+    public function store(Request $request, ...$params)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'email' => 'nullable|email|max:255',
-            'phone' => 'nullable|string|max:20',
-            'company' => 'nullable|string|max:255',
-            'notes' => 'nullable|string',
-        ]);
+        // Extract the event from params
+        $event = $params[0] ?? null;
+        
+        if ($event) {
+            $validated = $request->validate($this->validationRules);
 
-        $event->participants()->create($validated);
-
-        return redirect()->route('admin.participants.index', $event)
-            ->with('success', 'Peserta berhasil ditambahkan!');
-    }
-
-    public function import(Request $request, Event $event)
-    {
-        $request->validate([
-            'file' => 'required|mimes:xlsx,xls,csv'
-        ]);
-
-        try {
-            Excel::import(new ParticipantsImport($event->id), $request->file('file'));
+            $event->participants()->create($validated);
 
             return redirect()->route('admin.participants.index', $event)
-                ->with('success', 'Data peserta berhasil diimport!');
-        } catch (\Exception $e) {
-            return redirect()->back()
-                ->with('error', 'Error importing file: ' . $e->getMessage());
+                ->with('success', 'Peserta berhasil ditambahkan!');
         }
+        
+        // Fallback to base implementation
+        return parent::store($request, ...$params);
     }
 
-    public function export(Event $event)
+    public function import(Request $request, ...$params)
     {
-        return Excel::download(
-            new ParticipantsExport($event->id),
-            'participants-' . $event->name . '.xlsx'
-        );
+        // Extract the event from params
+        $event = $params[0] ?? null;
+        
+        if ($event) {
+            $request->validate([
+                'file' => 'required|mimes:xlsx,xls,csv'
+            ]);
+
+            try {
+                Excel::import(new ParticipantsImport($event->id), $request->file('file'));
+
+                return redirect()->route('admin.participants.index', $event)
+                    ->with('success', 'Data peserta berhasil diimport!');
+            } catch (\Exception $e) {
+                return redirect()->back()
+                    ->with('error', 'Error importing file: ' . $e->getMessage());
+            }
+        }
+        
+        // Fallback - this shouldn't happen with the current routes
+        return abort(404);
     }
 
-    public function destroy(Event $event, Participant $participant)
+    public function export(...$params)
     {
-        $participant->delete();
+        // Extract the event from params
+        $event = $params[0] ?? null;
+        
+        if ($event) {
+            return Excel::download(
+                new ParticipantsExport($event->id),
+                'participants-' . $event->name . '.xlsx'
+            );
+        }
+        
+        // Fallback - this shouldn't happen with the current routes
+        return abort(404);
+    }
 
-        return redirect()->route('admin.participants.index', $event)
-            ->with('success', 'Peserta berhasil dihapus!');
+    public function destroy($id, ...$params)
+    {
+        // Extract the event from params
+        $event = $params[0] ?? null;
+        $participant = $this->model::findOrFail($id);
+        
+        if ($event && $participant) {
+            $participant->delete();
+
+            return redirect()->route('admin.participants.index', $event)
+                ->with('success', 'Peserta berhasil dihapus!');
+        }
+        
+        // Fallback to base implementation
+        return parent::destroy($id, ...$params);
     }
 }
